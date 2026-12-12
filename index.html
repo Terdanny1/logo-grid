@@ -49,6 +49,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
 #stage.drag{outline-color:var(--acc)}
 #art{width:100%;display:grid;place-items:center}
 #art svg{display:block;border-radius:6px;box-shadow:0 1px 2px rgb(0 0 0/.08),0 12px 40px rgb(0 0 0/.14)}
+#art svg.transp{background:repeating-conic-gradient(var(--c1) 0 25%,var(--c2) 0 50%) 0 0/20px 20px}
 #stats{margin-top:14px;color:var(--mute);font-size:14px;text-align:center}
 #hint{margin-top:4px;color:var(--mute);font-size:13px;text-align:center}
 </style>
@@ -158,12 +159,14 @@ details summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px;
 
   <div class="grp">
     <h2>Export</h2>
+    <div class="chips" style="margin-bottom:12px"><label><input type="checkbox" id="transp">Transparent background</label></div>
     <div class="row" id="dlrow">
       <button class="btn pri" id="ex-svg">Save SVG</button>
       <button class="btn" id="ex-png">PNG 2400px</button>
       <button class="btn" id="ex-png2">PNG 4800px</button>
     </div>
     <div class="row" style="margin-top:8px"><button class="btn" id="ex-copypng">Copy as PNG image</button><button class="btn" id="ex-copy">Copy SVG code</button></div>
+    <p class="note" id="tnote" hidden>The background is left out of exports and copies; the checkerboard only shows here, in a shade of your Background colour. Anchor and handle points keep a fill in your Background colour so lines don’t run through them. Set Background to match the slide you’re placing it on.</p>
     <p class="note" id="dlnote">The SVG keeps every line editable, so you can open it in Illustrator or Figma and fine-tune. Copy as PNG puts a 2400px image on your clipboard to paste anywhere.</p>
   </div>
 </aside>
@@ -363,7 +366,7 @@ function build(){
   if(r){if(W/H<r){const nw=H*r;X-=(nw-W)/2;W=nw}else{const nh=W/r;Y-=(nh-H)/2;H=nh}}
   const k=Math.max(W,H)/1200,lw=k*S.lw,ps=S.ps,L=S.L,ink=esc(S.ink),acc=esc(S.acc),bg=esc(S.bg),grc=esc(S.grid),gdc=esc(S.guide),hdc=esc(S.handle),ccc=esc(S.circle),lgc=esc(S.logo);
   const cx=b.x+b.w/2,cy=b.y+b.h/2,u=size/S.n,ox=cx-u*S.n/2,oy=cy-u*S.n/2;
-  const o=[`<rect x="${f(X)}" y="${f(Y)}" width="${f(W)}" height="${f(H)}" fill="${bg}"/>`];
+  const o=S.transp?[]:[`<rect x="${f(X)}" y="${f(Y)}" width="${f(W)}" height="${f(H)}" fill="${bg}"/>`];
   const vl=(x,a='')=>`<line x1="${f(x)}" y1="${f(Y)}" x2="${f(x)}" y2="${f(Y+H)}"${a}/>`,hl=(y,a='')=>`<line x1="${f(X)}" y1="${f(y)}" x2="${f(X+W)}" y2="${f(y)}"${a}/>`;
   if(L.grid){let g='';for(let i=Math.ceil((X-ox)/u);ox+i*u<=X+W;i++)g+=vl(ox+i*u);for(let i=Math.ceil((Y-oy)/u);oy+i*u<=Y+H;i++)g+=hl(oy+i*u);
     o.push(`<g stroke="${grc}" stroke-opacity="${f(S.gop/100)}" stroke-width="${f(lw*.8)}">${g}</g>`)}
@@ -391,7 +394,7 @@ function render(){
   if(!G)return;last=build();
   const art=$('art');art.innerHTML=last.svg;
   const el=art.firstChild,ra=last.W/last.H;
-  el.style.width=`min(100%, calc(min(76vh, 900px) * ${ra}))`;el.style.aspectRatio=`${last.W} / ${last.H}`;el.style.height='auto';
+  el.style.width=`min(100%, calc(min(76vh, 900px) * ${ra}))`;el.style.aspectRatio=`${last.W} / ${last.H}`;el.style.height='auto';el.classList.toggle('transp',!!S.transp);el.style.setProperty('--c1',S.bg);el.style.setProperty('--c2',`color-mix(in srgb, ${S.bg} 82%, ${S.ink})`);
   $('stats').textContent=`${G.anchors.length} anchor points · ${G.handles.length} handles · ${G.circles.length} construction circles · ${G.shapes.length} shapes`+(G.hasText?' · live text skipped':'');
   persist();
 }
@@ -413,7 +416,7 @@ function sync(){
   document.querySelectorAll('[data-l]').forEach(i=>i.checked=!!S.L[i.dataset.l]);
   for(const k in ranges){$('r-'+k).value=S[k];$('v-'+k).textContent=ranges[k](S[k])}
   document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(S[g.dataset.k]))));
-  $('cap').value=S.cap;
+  $('cap').value=S.cap;$('transp').checked=!!S.transp;$('tnote').hidden=!S.transp;
 }
 const applyC=(c,id)=>{for(const [k] of COLS)if(c[k])S[k]=c[k];S.theme=id;sync();render()};
 $('themes').addEventListener('click',e=>{
@@ -439,6 +442,7 @@ document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{cons
   if(k==='fill'){if(b.dataset.v==='orig'){if(!G||!G.orig)toast('This SVG has no viewBox, so the original colours can’t be placed. Tint still works.');if(S.fop<50)S.fop=100}else if(b.dataset.v==='tint'&&S.fop>50)S.fop=16}
   sync();render()}));
 $('cap').addEventListener('input',e=>{S.cap=e.target.value;render()});
+$('transp').addEventListener('change',e=>{S.transp=e.target.checked;sync();render()});
 
 function load(text,nm){
   try{G=analyze(text);src=text;if(nm)name=nm;render();if(G.hasText)toast('Live text was skipped. Convert text to outlines to include it.')}
