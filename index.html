@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logo grid builder</title>
+<meta name="claude:search" content="A tool for brand designers that turns an SVG logo into a construction grid presentation. Drop in a logo and it marks every anchor point, bézier handle, alignment guide and construction circle over a square grid. Choose a blueprint, paper or night style, adjust grid units, padding and canvas ratio, then export SVG or PNG for brand guidelines and case studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ebe9e3,#121214);--panel:light-dark(#ffffff,#1b1b1e);--ink:light-dark(#14110f,#ecebe8);--mute:light-dark(#68655f,#9c9a95);--line:light-dark(#d9d6cf,#2d2d31);--acc:light-dark(#1d2bd8,#7480ff);--soft:light-dark(#f4f3ef,#232327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px clamp(16px,3vw,28px);background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:0}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<header>
+  <div>
+    <h1>Logo grid builder</h1>
+    <p>Drop in an SVG logo. Every anchor point, handle and construction circle gets drawn for you.</p>
+  </div>
+  <div class="row">
+    <label class="btn pri" for="file">Upload SVG</label>
+    <input id="file" type="file" accept=".svg,image/svg+xml" hidden>
+    <button class="btn" id="sample">Load sample</button>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:sticky;top:0;padding:clamp(12px,3vw,36px);display:grid;place-items:center;min-height:min(80vh,820px);outline:2px dashed transparent;outline-offset:-12px;transition:outline-color .15s}
+@media(max-width:880px){#stage{position:static;min-height:0}}
+#stage.drag{outline-color:var(--acc)}
+#art{width:100%;display:grid;place-items:center}
+#art svg{display:block;border-radius:6px;box-shadow:0 1px 2px rgb(0 0 0/.08),0 12px 40px rgb(0 0 0/.14)}
+#stats{margin-top:14px;color:var(--mute);font-size:14px;text-align:center}
+#hint{margin-top:4px;color:var(--mute);font-size:13px;text-align:center}
+</style>
+<main>
+<section id="stage" aria-label="Preview">
+  <div style="width:100%">
+    <div id="art"></div>
+    <div id="stats"></div>
+    <div id="hint">Drag an .svg file anywhere here to swap the logo.</div>
+  </div>
+</section>
+
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);min-height:calc(100vh - 90px)}
+@media(max-width:880px){aside{border-left:0;border-top:1px solid var(--line)}}
+.grp{padding:18px 20px;border-bottom:1px solid var(--line)}
+.grp h2{font-size:14px;font-weight:600;margin:0 0 12px}
+.lab{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.lab b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:38px;border:0;background:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.themes button{border:2px solid transparent;border-radius:10px;padding:0;cursor:pointer;background:none;font-size:12px;color:var(--mute)}
+.themes button[aria-pressed=true]{border-color:var(--acc)}
+.themes i{display:block;height:44px;border-radius:8px;margin-bottom:4px;position:relative;overflow:hidden}
+.themes i::after{content:"";position:absolute;width:9px;height:9px;left:50%;top:50%;translate:-50% -50%;border:2px solid var(--a);background:var(--b)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.cols label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--panel);cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer;user-select:none}
+.chips input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.chips label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+textarea{min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+details summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.full{width:100%;justify-content:center}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<aside>
+  <div class="grp">
+    <h2>Logo</h2>
+    <details>
+      <summary>Or paste SVG code</summary>
+      <textarea id="code" placeholder="&lt;svg …&gt;…&lt;/svg&gt;"></textarea>
+      <button class="btn full" id="usecode" style="margin-top:8px">Use this code</button>
+    </details>
+    <p class="note">Anchor points live in vector paths, so the logo must be an SVG. Convert any text to outlines before exporting from Illustrator or Figma.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Style</h2>
+    <div class="themes" id="themes"></div>
+    <div class="cols">
+      <label>Background<input type="color" id="c-bg"></label>
+      <label>Lines<input type="color" id="c-ink"></label>
+      <label>Points<input type="color" id="c-acc"></label>
+    </div>
+  </div>
+
+  <div class="grp">
+    <h2>Show</h2>
+    <div class="chips" id="layers"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Grid and canvas</h2>
+    <div class="lab"><span>Grid units across the logo</span><b id="v-n"></b></div>
+    <input type="range" id="r-n" min="2" max="32" step="1">
+    <div class="lab"><span>Padding</span><b id="v-pad"></b></div>
+    <input type="range" id="r-pad" min="8" max="90" step="1">
+    <div class="lab"><span>Canvas</span></div>
+    <div class="seg" data-k="aspect">
+      <button data-v="fit">Fit</button><button data-v="1">1:1</button><button data-v="0.8">4:5</button><button data-v="1.3333">4:3</button><button data-v="1.7778">16:9</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <h2>Logo artwork</h2>
+    <div class="seg" data-k="fill">
+      <button data-v="tint">Tint</button><button data-v="orig">Original</button><button data-v="none">Hidden</button>
+    </div>
+    <div class="lab"><span>Artwork opacity</span><b id="v-fop"></b></div>
+    <input type="range" id="r-fop" min="0" max="100" step="1">
+  </div>
+
+  <div class="grp">
+    <h2>Weights</h2>
+    <div class="lab"><span>Line weight</span><b id="v-lw"></b></div>
+    <input type="range" id="r-lw" min="0.4" max="3" step="0.1">
+    <div class="lab"><span>Point size</span><b id="v-ps"></b></div>
+    <input type="range" id="r-ps" min="0.4" max="2.5" step="0.1">
+  </div>
+
+  <div class="grp">
+    <h2>Caption</h2>
+    <input type="text" id="cap" maxlength="60">
+  </div>
+
+  <div class="grp">
+    <h2>Export</h2>
+    <div class="row" id="dlrow">
+      <button class="btn pri" id="ex-svg">Save SVG</button>
+      <button class="btn" id="ex-png">PNG 2400px</button>
+      <button class="btn" id="ex-png2">PNG 4800px</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="ex-copypng">Copy as PNG image</button><button class="btn" id="ex-copy">Copy SVG code</button></div>
+    <p class="note" id="dlnote">The SVG keeps every line editable, so you can open it in Illustrator or Figma and fine-tune. Copy as PNG puts a 2400px image on your clipboard to paste anywhere.</p>
+  </div>
+</aside>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+#host{position:fixed;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;pointer-events:none}
+</style>
+<div id="toast" role="status"></div>
+<div id="host" aria-hidden="true"></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const THEMES={
+  blueprint:{name:'Blueprint',bg:'#14306f',ink:'#ffffff',acc:'#8fd3ff'},
+  paper:{name:'Paper',bg:'#f5f4f0',ink:'#14110f',acc:'#1d2bd8'},
+  night:{name:'Night',bg:'#111214',ink:'#f2f2f0',acc:'#ff5a36'},
+  white:{name:'White',bg:'#ffffff',ink:'#111111',acc:'#ff2d55'}
+};
+const LAYERS=[['grid','Grid'],['box','Bounding box'],['center','Centre lines'],['guides','Guides'],['circles','Circles'],['outline','Outline'],['handles','Handles'],['anchors','Anchor points'],['caption','Caption']];
+const SAMPLE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200"><path fill-rule="evenodd" d="M40 40 H110 A60 60 0 0 1 110 160 H40 Z M70 70 V130 H110 A30 30 0 0 0 110 70 Z"/><circle cx="174" cy="30" r="14"/><path d="M150 160 C150 132 172 112 200 112 C200 140 178 160 150 160 Z"/></svg>';
+
+const DEF={theme:'blueprint',...THEMES.blueprint,n:8,pad:35,aspect:'fit',fill:'tint',fop:16,lw:1,ps:1,cap:'Logo construction',L:{grid:1,box:1,center:1,guides:1,circles:1,outline:1,handles:1,anchors:1,caption:1}};
+let S=structuredClone(DEF),G=null,name='logo',src='';
+try{const s=JSON.parse(localStorage.getItem('logogrid')||'null');if(s){S={...S,...s.S,L:{...S.L,...(s.S&&s.S.L)}};src=s.src||'';name=s.name||'logo'}}catch(e){}
+const persist=()=>{try{localStorage.setItem('logogrid',JSON.stringify({S,src:src.length<400000?src:'',name}))}catch(e){}};
+
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=v=>+(+v).toFixed(3);
+
+/* ---------- path parsing ---------- */
+function arcToCubic(x1,y1,rx,ry,phi,fa,fs,x2,y2){
+  rx=Math.abs(rx);ry=Math.abs(ry);if(!rx||!ry)return null;
+  const r=phi*Math.PI/180,s=Math.sin(r),c=Math.cos(r);
+  const dx=(x1-x2)/2,dy=(y1-y2)/2,x1p=c*dx+s*dy,y1p=-s*dx+c*dy;
+  const lam=x1p*x1p/(rx*rx)+y1p*y1p/(ry*ry);if(lam>1){const q=Math.sqrt(lam);rx*=q;ry*=q}
+  const num=rx*rx*ry*ry-rx*rx*y1p*y1p-ry*ry*x1p*x1p,den=rx*rx*y1p*y1p+ry*ry*x1p*x1p;
+  const co=(fa===fs?-1:1)*Math.sqrt(Math.max(0,num/den));
+  const cxp=co*rx*y1p/ry,cyp=-co*ry*x1p/rx;
+  const cx=c*cxp-s*cyp+(x1+x2)/2,cy=s*cxp+c*cyp+(y1+y2)/2;
+  const ang=(ux,uy,vx,vy)=>{const d=(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy));return (ux*vy-uy*vx<0?-1:1)*Math.acos(Math.max(-1,Math.min(1,d)))};
+  const t1=ang(1,0,(x1p-cxp)/rx,(y1p-cyp)/ry);
+  let dt=ang((x1p-cxp)/rx,(y1p-cyp)/ry,(-x1p-cxp)/rx,(-y1p-cyp)/ry);
+  if(!fs&&dt>0)dt-=2*Math.PI;if(fs&&dt<0)dt+=2*Math.PI;
+  const n=Math.max(1,Math.ceil(Math.abs(dt)/(Math.PI/2)-1e-7)),de=dt/n,k=4/3*Math.tan(de/4);
+  const mp=(ux,uy)=>[cx+rx*ux*c-ry*uy*s,cy+rx*ux*s+ry*uy*c];
+  const out=[];
+  for(let i=0;i<n;i++){const a1=t1+i*de,a2=a1+de,c1=Math.cos(a1),s1=Math.sin(a1),c2=Math.cos(a2),s2=Math.sin(a2);
+    out.push([...mp(c1-k*s1,s1+k*c1),...mp(c2+k*s2,s2-k*c2),...mp(c2,s2)])}
+  out[out.length-1][4]=x2;out[out.length-1][5]=y2;
+  return out;
+}
+function parsePath(d){
+  const subs=[],n=d.length,re=/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
+  let i=0,cur=null,x=0,y=0,sx=0,sy=0,lc=null,lq=null,prev='';
+  const skip=()=>{while(i<n&&/[\s,]/.test(d[i]))i++};
+  const num=()=>{skip();re.lastIndex=i;const m=re.exec(d);if(!m)throw new Error('Could not read a path in this SVG.');i=re.lastIndex;return +m[0]};
+  const flag=()=>{skip();const ch=d[i];if(ch!=='0'&&ch!=='1')throw new Error('Could not read an arc in this SVG.');i++;return ch==='1'};
+  const start=()=>{cur={s:[x,y],segs:[],closed:false};subs.push(cur)};
+  const L=(nx,ny)=>{if(!cur)start();cur.segs.push({t:'L',p:[nx,ny]});x=nx;y=ny};
+  const C=(a,b,c2,d2,e,g)=>{if(!cur)start();cur.segs.push({t:'C',a:[a,b],b:[c2,d2],p:[e,g]});x=e;y=g};
+  for(;;){
+    skip();if(i>=n)break;
+    let c=d[i];
+    if(/[A-Za-z]/.test(c))i++;
+    else if(prev&&prev.toUpperCase()!=='Z')c=prev==='M'?'L':prev==='m'?'l':prev;
+    else throw new Error('Could not read a path in this SVG.');
+    const rel=c!==c.toUpperCase(),U=c.toUpperCase(),ox=rel?x:0,oy=rel?y:0;
+    if(U==='M'){x=num()+ox;y=num()+oy;sx=x;sy=y;start();lc=lq=null}
+    else if(U==='L'){const a=num()+ox,b=num()+oy;L(a,b);lc=lq=null}
+    else if(U==='H'){L(num()+ox,y);lc=lq=null}
+    else if(U==='V'){L(x,num()+oy);lc=lq=null}
+    else if(U==='C'){const a=num()+ox,b=num()+oy,c2=num()+ox,d2=num()+oy,e=num()+ox,g=num()+oy;C(a,b,c2,d2,e,g);lc=[c2,d2];lq=null}
+    else if(U==='S'){const c2=num()+ox,d2=num()+oy,e=num()+ox,g=num()+oy;const a=lc?2*x-lc[0]:x,b=lc?2*y-lc[1]:y;C(a,b,c2,d2,e,g);lc=[c2,d2];lq=null}
+    else if(U==='Q'){const qx=num()+ox,qy=num()+oy,e=num()+ox,g=num()+oy;C(x+2/3*(qx-x),y+2/3*(qy-y),e+2/3*(qx-e),g+2/3*(qy-g),e,g);lq=[qx,qy];lc=null}
+    else if(U==='T'){const e=num()+ox,g=num()+oy;const qx=lq?2*x-lq[0]:x,qy=lq?2*y-lq[1]:y;C(x+2/3*(qx-x),y+2/3*(qy-y),e+2/3*(qx-e),g+2/3*(qy-g),e,g);lq=[qx,qy];lc=null}
+    else if(U==='A'){const rx=num(),ry=num(),rot=num(),fa=flag(),fs=flag(),e=num()+ox,g=num()+oy;
+      if(e!==x||g!==y){const cs=arcToCubic(x,y,rx,ry,rot,fa,fs,e,g);if(cs)cs.forEach(q=>C(...q));else L(e,g)}lc=lq=null}
+    else if(U==='Z'){if(cur)cur.closed=true;x=sx;y=sy;cur=null;lc=lq=null}
+    else throw new Error('Unknown path command "'+c+'".');
+    prev=c;
+  }
+  return subs.filter(s=>s.segs.length);
+}
+function shapeD(el){
+  const t=el.localName,v=a=>el[a]&&el[a].baseVal?el[a].baseVal.value:parseFloat(el.getAttribute(a))||0;
+  if(t==='path')return el.getAttribute('d')||'';
+  if(t==='rect'){const x=v('x'),y=v('y'),w=v('width'),h=v('height');if(!w||!h)return '';
+    let rx=el.hasAttribute('rx')?v('rx'):null,ry=el.hasAttribute('ry')?v('ry'):null;if(rx==null)rx=ry||0;if(ry==null)ry=rx;rx=Math.min(rx,w/2);ry=Math.min(ry,h/2);
+    if(!rx||!ry)return `M${x} ${y}H${x+w}V${y+h}H${x}Z`;
+    return `M${x+rx} ${y}H${x+w-rx}A${rx} ${ry} 0 0 1 ${x+w} ${y+ry}V${y+h-ry}A${rx} ${ry} 0 0 1 ${x+w-rx} ${y+h}H${x+rx}A${rx} ${ry} 0 0 1 ${x} ${y+h-ry}V${y+ry}A${rx} ${ry} 0 0 1 ${x+rx} ${y}Z`}
+  if(t==='circle'||t==='ellipse'){const cx=v('cx'),cy=v('cy'),rx=t==='circle'?v('r'):v('rx'),ry=t==='circle'?rx:v('ry');if(!rx||!ry)return '';
+    return `M${cx+rx} ${cy}A${rx} ${ry} 0 0 1 ${cx} ${cy+ry}A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}A${rx} ${ry} 0 0 1 ${cx} ${cy-ry}A${rx} ${ry} 0 0 1 ${cx+rx} ${cy}Z`}
+  if(t==='line')return `M${v('x1')} ${v('y1')}L${v('x2')} ${v('y2')}`;
+  if(t==='polyline'||t==='polygon'){const p=[...el.points].map(q=>q.x+' '+q.y);if(p.length<2)return '';return 'M'+p.join('L')+(t==='polygon'?'Z':'')}
+  return '';
+}
+function ctm(el,root){
+  let m=new DOMMatrix(),n=el;
+  while(n&&n!==root){if(n.transform&&n.transform.baseVal&&n.transform.baseVal.numberOfItems){const c=n.transform.baseVal.consolidate().matrix;m=new DOMMatrix([c.a,c.b,c.c,c.d,c.e,c.f]).multiply(m)}n=n.parentNode}
+  return m;
+}
+
+/* ---------- analysis ---------- */
+const bez=(p,a,b,q,t)=>{const m=1-t;return [m*m*m*p[0]+3*m*m*t*a[0]+3*m*t*t*b[0]+t*t*t*q[0],m*m*m*p[1]+3*m*m*t*a[1]+3*m*t*t*b[1]+t*t*t*q[1]]};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function circ3(a,b,c){const d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));if(Math.abs(d)<1e-9)return null;
+  const A=a[0]**2+a[1]**2,B=b[0]**2+b[1]**2,Cc=c[0]**2+c[1]**2;
+  const x=(A*(b[1]-c[1])+B*(c[1]-a[1])+Cc*(a[1]-b[1]))/d,y=(A*(c[0]-b[0])+B*(a[0]-c[0])+Cc*(b[0]-a[0]))/d;return {x,y,r:Math.hypot(a[0]-x,a[1]-y)}}
+function merge(vals,tol){vals.sort((a,b)=>a-b);const o=[];for(const v of vals){if(!o.length||v-o[o.length-1]>tol)o.push(v)}return o}
+
+function analyze(text){
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+  const root=doc.documentElement;
+  if(doc.querySelector('parsererror')||!root||root.localName!=='svg')throw new Error("That doesn't look like a valid SVG file.");
+  root.querySelectorAll('script,foreignObject').forEach(e=>e.remove());
+  root.querySelectorAll('image').forEach(e=>{const h=e.getAttribute('href')||e.getAttributeNS('http://www.w3.org/1999/xlink','href')||'';if(!h.startsWith('data:image/'))e.remove()});
+  for(const e of [root,...root.querySelectorAll('*')])for(const a of [...e.attributes]){if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))e.removeAttribute(a.name)}
+  const host=$('host');host.textContent='';
+  const svg=document.importNode(root,true);host.appendChild(svg);
+  svg.querySelectorAll('use').forEach(u=>{
+    const id=(u.getAttribute('href')||u.getAttributeNS('http://www.w3.org/1999/xlink','href')||'').replace(/^#/,'');
+    const t=id&&svg.querySelector('#'+CSS.escape(id));if(!t)return;
+    const g=document.createElementNS(NS,'g');
+    g.setAttribute('transform',(u.getAttribute('transform')||'')+` translate(${parseFloat(u.getAttribute('x'))||0} ${parseFloat(u.getAttribute('y'))||0})`);
+    for(const a of ['fill','stroke','class','style'])if(u.hasAttribute(a))g.setAttribute(a,u.getAttribute(a));
+    if(t.localName==='symbol')[...t.childNodes].forEach(c=>g.appendChild(c.cloneNode(true)));else{const c=t.cloneNode(true);c.removeAttribute('id');g.appendChild(c)}
+    u.replaceWith(g);
+  });
+  const hasText=!!svg.querySelector('text');
+  const els=[...svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')].filter(e=>!e.closest('defs,clipPath,clippath,mask,symbol,pattern,marker'));
+  const shapes=[];
+  for(const el of els){
+    const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')continue;
+    const d=shapeD(el);if(!d)continue;
+    const m=ctm(el,svg),T=p=>[m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f];
+    const subs=parsePath(d).map(s=>({s:T(s.s),closed:s.closed,segs:s.segs.map(g=>g.t==='C'?{t:'C',a:T(g.a),b:T(g.b),p:T(g.p)}:{t:'L',p:T(g.p)})}));
+    if(!subs.length)continue;
+    const dd=subs.map(s=>'M'+f(s.s[0])+' '+f(s.s[1])+s.segs.map(g=>g.t==='C'?`C${f(g.a[0])} ${f(g.a[1])} ${f(g.b[0])} ${f(g.b[1])} ${f(g.p[0])} ${f(g.p[1])}`:`L${f(g.p[0])} ${f(g.p[1])}`).join('')+(s.closed?'Z':'')).join('');
+    const fillNone=cs.fill==='none',strokeOn=cs.stroke&&cs.stroke!=='none';
+    shapes.push({subs,d:dd,rule:cs.fillRule==='evenodd'?'evenodd':'nonzero',line:fillNone&&strokeOn,sw:(parseFloat(cs.strokeWidth)||1)*Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))});
+  }
+  let vb=null;const vbb=svg.viewBox&&svg.viewBox.baseVal;
+  if(vbb&&vbb.width&&vbb.height)vb=[vbb.x,vbb.y,vbb.width,vbb.height];
+  else{const w=parseFloat(svg.getAttribute('width')),h=parseFloat(svg.getAttribute('height'));if(w&&h)vb=[0,0,w,h]}
+  let orig='';
+  if(vb){svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3]);svg.setAttribute('viewBox',vb.join(' '));svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('xmlns',NS);
+    orig='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(svg))))}
+  host.textContent='';
+  if(!shapes.length)throw new Error(hasText?'This SVG only has live text. Convert the text to outlines, then export again.':'No vector shapes found in this SVG.');
+
+  // pass 1: points and bbox
+  const pts=[],anchors=[],handles=[],cubics=[];
+  for(const sh of shapes)for(const s of sh.subs){
+    let p0=s.s;pts.push(p0);const list=[p0];
+    for(const g of s.segs){
+      if(g.t==='C'){handles.push([p0,g.a],[g.p,g.b]);cubics.push([p0,g.a,g.b,g.p]);for(let t=.1;t<1;t+=.1)pts.push(bez(p0,g.a,g.b,g.p,t))}
+      pts.push(g.p);list.push(g.p);p0=g.p;
+    }
+    if(s.closed&&list.length>2&&dist(list[list.length-1],list[0])<1e-6)list.pop();
+    anchors.push(...list);
+  }
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const p of pts){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}
+  const bbox={x:x0,y:y0,w:Math.max(x1-x0,1e-6),h:Math.max(y1-y0,1e-6)},size=Math.max(bbox.w,bbox.h),tol=size*0.002;
+  const seen=new Set(),A=[];
+  for(const p of anchors){const k=Math.round(p[0]/tol)+','+Math.round(p[1]/tol);if(!seen.has(k)){seen.add(k);A.push(p)}}
+  const H=handles.filter(h=>dist(h[0],h[1])>tol*2);
+  const C=[];
+  for(const [p,a,b,q] of cubics){
+    if(dist(p,q)<tol*3)continue;
+    const c=circ3(p,bez(p,a,b,q,.5),q);if(!c||c.r>size*1.2||c.r<size*0.015)continue;
+    const e1=Math.abs(dist(bez(p,a,b,q,.25),[c.x,c.y])-c.r),e2=Math.abs(dist(bez(p,a,b,q,.75),[c.x,c.y])-c.r);
+    if(e1>c.r*0.006||e2>c.r*0.006)continue;
+    if(!C.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<tol*3&&Math.abs(o.r-c.r)<tol*3))C.push(c);
+  }
+  const gx=merge([...A.map(p=>p[0]),...C.map(c=>c.x)],tol*1.5),gy=merge([...A.map(p=>p[1]),...C.map(c=>c.y)],tol*1.5);
+  return {shapes,anchors:A,handles:H,circles:C,gx,gy,bbox,orig,vb,hasText};
+}
+
+/* ---------- render ---------- */
+function build(){
+  const b=G.bbox,size=Math.max(b.w,b.h),pad=size*S.pad/100;
+  let X=b.x-pad,Y=b.y-pad,W=b.w+2*pad,H=b.h+2*pad;
+  const r=S.aspect==='fit'?0:+S.aspect;
+  if(r){if(W/H<r){const nw=H*r;X-=(nw-W)/2;W=nw}else{const nh=W/r;Y-=(nh-H)/2;H=nh}}
+  const k=Math.max(W,H)/1200,lw=k*S.lw,ps=S.ps,L=S.L,ink=esc(S.ink),acc=esc(S.acc),bg=esc(S.bg);
+  const cx=b.x+b.w/2,cy=b.y+b.h/2,u=size/S.n,ox=cx-u*S.n/2,oy=cy-u*S.n/2;
+  const o=[`<rect x="${f(X)}" y="${f(Y)}" width="${f(W)}" height="${f(H)}" fill="${bg}"/>`];
+  const vl=(x,a='')=>`<line x1="${f(x)}" y1="${f(Y)}" x2="${f(x)}" y2="${f(Y+H)}"${a}/>`,hl=(y,a='')=>`<line x1="${f(X)}" y1="${f(y)}" x2="${f(X+W)}" y2="${f(y)}"${a}/>`;
+  if(L.grid){let g='';for(let i=Math.ceil((X-ox)/u);ox+i*u<=X+W;i++)g+=vl(ox+i*u);for(let i=Math.ceil((Y-oy)/u);oy+i*u<=Y+H;i++)g+=hl(oy+i*u);
+    o.push(`<g stroke="${ink}" stroke-opacity=".14" stroke-width="${f(lw*.8)}">${g}</g>`)}
+  if(L.guides)o.push(`<g stroke="${acc}" stroke-opacity=".42" stroke-width="${f(lw*.7)}">${G.gx.map(x=>vl(x)).join('')}${G.gy.map(y=>hl(y)).join('')}</g>`);
+  if(L.center)o.push(`<g stroke="${ink}" stroke-opacity=".45" stroke-width="${f(lw*.9)}" stroke-dasharray="${f(k*10)} ${f(k*7)}">${vl(cx)}${hl(cy)}</g>`);
+  if(L.box)o.push(`<rect x="${f(b.x)}" y="${f(b.y)}" width="${f(b.w)}" height="${f(b.h)}" fill="none" stroke="${ink}" stroke-opacity=".6" stroke-width="${f(lw)}"/>`);
+  const op=f(S.fop/100);
+  if(S.fill==='tint')o.push(`<g fill="${ink}" fill-opacity="${op}">${G.shapes.map(s=>s.line?`<path d="${s.d}" fill="none" stroke="${ink}" stroke-opacity="${op}" stroke-width="${f(s.sw)}"/>`:`<path d="${s.d}" fill-rule="${s.rule}"/>`).join('')}</g>`);
+  else if(S.fill==='orig'&&G.orig)o.push(`<image href="${G.orig}" x="${f(G.vb[0])}" y="${f(G.vb[1])}" width="${f(G.vb[2])}" height="${f(G.vb[3])}" preserveAspectRatio="none" opacity="${op}"/>`);
+  if(L.circles&&G.circles.length){const cr=k*7;
+    o.push(`<g fill="none" stroke="${ink}" stroke-opacity=".55" stroke-width="${f(lw*.9)}">${G.circles.map(c=>`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(c.r)}"/>`).join('')}</g>`);
+    o.push(`<g stroke="${acc}" stroke-width="${f(lw*1.1)}">${G.circles.map(c=>`<path d="M${f(c.x-cr)} ${f(c.y)}H${f(c.x+cr)}M${f(c.x)} ${f(c.y-cr)}V${f(c.y+cr)}"/>`).join('')}</g>`)}
+  if(L.outline)o.push(`<g fill="none" stroke="${ink}" stroke-width="${f(lw*1.5)}" stroke-linejoin="round">${G.shapes.map(s=>`<path d="${s.d}"/>`).join('')}</g>`);
+  if(L.handles&&G.handles.length){const hr=k*3.8*ps;
+    o.push(`<g stroke="${acc}" stroke-width="${f(lw)}">${G.handles.map(h=>`<line x1="${f(h[0][0])}" y1="${f(h[0][1])}" x2="${f(h[1][0])}" y2="${f(h[1][1])}"/>`).join('')}</g>`);
+    o.push(`<g fill="${bg}" stroke="${acc}" stroke-width="${f(lw*1.2)}">${G.handles.map(h=>`<circle cx="${f(h[1][0])}" cy="${f(h[1][1])}" r="${f(hr)}"/>`).join('')}</g>`)}
+  if(L.anchors){const s=k*10*ps;
+    o.push(`<g fill="${bg}" stroke="${acc}" stroke-width="${f(lw*1.7)}">${G.anchors.map(p=>`<rect x="${f(p[0]-s/2)}" y="${f(p[1]-s/2)}" width="${f(s)}" height="${f(s)}"/>`).join('')}</g>`)}
+  if(L.caption){const fs=k*19,m=Math.min(W,H)*.04;
+    o.push(`<g font-family="Inter, Helvetica, Arial, sans-serif" font-size="${f(fs)}" fill="${ink}" fill-opacity=".8" font-weight="500"><text x="${f(X+m)}" y="${f(Y+H-m)}">${esc(S.cap)}</text><text x="${f(X+W-m)}" y="${f(Y+H-m)}" text-anchor="end" fill-opacity=".6">${S.n}-unit grid · ${G.anchors.length} anchor points</text></g>`)}
+  return {svg:`<svg xmlns="${NS}" viewBox="${f(X)} ${f(Y)} ${f(W)} ${f(H)}">${o.join('')}</svg>`,W,H};
+}
+let last=null;
+function render(){
+  if(!G)return;last=build();
+  const art=$('art');art.innerHTML=last.svg;
+  const el=art.firstChild,ra=last.W/last.H;
+  el.style.width=`min(100%, calc(min(76vh, 900px) * ${ra}))`;el.style.aspectRatio=`${last.W} / ${last.H}`;el.style.height='auto';
+  $('stats').textContent=`${G.anchors.length} anchor points · ${G.handles.length} handles · ${G.circles.length} construction circles · ${G.shapes.length} shapes`+(G.hasText?' · live text skipped':'');
+  persist();
+}
+
+/* ---------- controls ---------- */
+$('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-t="${k}" style="--a:${t.acc};--b:${t.bg}"><i style="background:${t.bg};background-image:linear-gradient(${t.ink}33 1px,transparent 1px),linear-gradient(90deg,${t.ink}33 1px,transparent 1px);background-size:9px 9px"></i>${t.name}</button>`).join('');
+$('layers').innerHTML=LAYERS.map(([k,n])=>`<label><input type="checkbox" data-l="${k}">${n}</label>`).join('');
+const ranges={n:v=>v,pad:v=>v+'%',fop:v=>v+'%',lw:v=>(+v).toFixed(1)+'×',ps:v=>(+v).toFixed(1)+'×'};
+function sync(){
+  document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.theme));
+  $('c-bg').value=S.bg;$('c-ink').value=S.ink;$('c-acc').value=S.acc;
+  document.querySelectorAll('[data-l]').forEach(i=>i.checked=!!S.L[i.dataset.l]);
+  for(const k in ranges){$('r-'+k).value=S[k];$('v-'+k).textContent=ranges[k](S[k])}
+  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(S[g.dataset.k]))));
+  $('cap').value=S.cap;
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=THEMES[b.dataset.t];S.theme=b.dataset.t;S.bg=t.bg;S.ink=t.ink;S.acc=t.acc;sync();render()}));
+[['c-bg','bg'],['c-ink','ink'],['c-acc','acc']].forEach(([id,k])=>$(id).addEventListener('input',e=>{S[k]=e.target.value;S.theme='';sync();render()}));
+document.querySelectorAll('[data-l]').forEach(i=>i.addEventListener('change',()=>{S.L[i.dataset.l]=i.checked?1:0;render()}));
+for(const k in ranges)$('r-'+k).addEventListener('input',e=>{S[k]=+e.target.value;$('v-'+k).textContent=ranges[k](S[k]);render()});
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.k;S[k]=b.dataset.v;
+  if(k==='fill'){if(b.dataset.v==='orig'){if(!G||!G.orig)toast('This SVG has no viewBox, so the original colours can’t be placed. Tint still works.');if(S.fop<50)S.fop=100}else if(b.dataset.v==='tint'&&S.fop>50)S.fop=16}
+  sync();render()}));
+$('cap').addEventListener('input',e=>{S.cap=e.target.value;render()});
+
+function load(text,nm){
+  try{G=analyze(text);src=text;if(nm)name=nm;render();if(G.hasText)toast('Live text was skipped. Convert text to outlines to include it.')}
+  catch(err){toast(err.message||'Could not read that SVG.')}
+}
+function readFile(file){
+  if(!file)return;
+  if(!/svg/i.test(file.type)&&!/\.svg$/i.test(file.name)){toast('Please use an SVG. PNG and JPG files have no anchor points to show. Export the logo as SVG first.');return}
+  file.text().then(t=>load(t,file.name.replace(/\.svg$/i,'')));
+}
+$('file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+$('sample').addEventListener('click',()=>load(SAMPLE,'sample-logo'));
+$('usecode').addEventListener('click',()=>{const t=$('code').value.trim();if(!t){toast('Paste your SVG code first.');return}load(t,'logo')});
+const stage=$('stage');let dc=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();dc++;stage.classList.add('drag')});
+document.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;stage.classList.remove('drag')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();dc=0;stage.classList.remove('drag');readFile(e.dataTransfer.files[0])});
+
+/* ---------- export ---------- */
+let DL;
+const nativeDL={save:({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data],{type:/\.svg$/.test(filename)?'image/svg+xml':'application/octet-stream'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return Promise.resolve({status:'saved'})}};
+(async()=>{if(!(window.claude&&claude.use)){DL=nativeDL;return}
+  try{DL=await claude.use('downloads')}catch(e){DL=null}
+  if(!DL){$('dlrow').hidden=true;$('dlnote').textContent='Saving files isn’t available in this view. Copy as PNG to paste the image into Figma, Slides or a chat, or copy the SVG code and paste it into Illustrator or Figma.'}})();
+const sized=px=>last.svg.replace('<svg ',`<svg width="${px}" height="${Math.round(px*last.H/last.W)}" `);
+const fname=ext=>(name||'logo').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-grid.'+ext;
+async function save(filename,data){
+  if(DL===undefined){toast('Still getting the save option ready. Try again in a moment.');return}
+  try{await DL.save({filename,data});toast('Saved '+filename)}
+  catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'A save is already open. Finish that one first.':'That file couldn’t be saved here.')}
+}
+async function pngBlob(px){
+  const h=Math.round(px*last.H/last.W),url=URL.createObjectURL(new Blob([sized(px)],{type:'image/svg+xml'}));
+  try{const img=new Image();img.src=url;await img.decode();
+    const c=document.createElement('canvas');c.width=px;c.height=h;c.getContext('2d').drawImage(img,0,0,px,h);
+    return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('png')),'image/png'))}
+  finally{URL.revokeObjectURL(url)}
+}
+async function png(px){
+  if(!last)return;
+  try{await save(fname('png'),await pngBlob(px))}catch(e){toast('PNG export failed. Try Save SVG instead.')}
+}
+$('ex-svg').addEventListener('click',()=>last&&save(fname('svg'),sized(2400)));
+$('ex-png').addEventListener('click',()=>png(2400));
+$('ex-png2').addEventListener('click',()=>png(4800));
+$('ex-copypng').addEventListener('click',async()=>{
+  if(!last)return;
+  try{if(!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)throw 0;
+    await navigator.clipboard.write([new ClipboardItem({'image/png':pngBlob(2400)})]);
+    toast('PNG copied. Paste it straight into Figma, Slides, Photoshop or a chat.')}
+  catch(e){toast('Your browser blocked image copying here. Use Copy SVG code instead, or try Chrome or Edge.')}
+});
+$('ex-copy').addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(sized(2400));toast('SVG code copied.')}catch(e){$('code').value=sized(2400);$('code').closest('details').open=true;toast('Copying was blocked, so the code is in the paste box. Select it and copy.')}});
+
+sync();
+load(src||SAMPLE,src?name:'sample-logo');
+}
+</script>
+</body>
+</html>
