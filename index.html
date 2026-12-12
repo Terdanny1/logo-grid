@@ -198,11 +198,11 @@ const SAMPLE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200"><pat
 
 const DEF={theme:'blueprint',...THEMES.blueprint,gop:14,n:8,pad:35,aspect:'fit',fill:'tint',fop:16,lw:1,ps:1,cap:'Logo construction',L:{grid:1,box:1,center:1,guides:1,circles:1,outline:1,handles:1,anchors:1,caption:1}};
 let S=structuredClone(DEF),G=null,name='logo',src='',MY=[];
-try{const s=JSON.parse(localStorage.getItem('logogrid')||'null');if(s){S={...S,...s.S,L:{...S.L,...(s.S&&s.S.L)}};src=s.src||'';name=s.name||'logo'}}catch(e){}
+try{localStorage.removeItem('logogrid')}catch(e){}
+const persist=()=>{};
 for(const [k] of COLS)if(!/^#[0-9a-f]{6}$/i.test(S[k]||''))S[k]=k==='grid'||k==='circle'||k==='logo'?S.ink:k==='guide'||k==='handle'?S.acc:DEF[k];
 try{MY=JSON.parse(localStorage.getItem('logogrid-styles')||'[]')||[]}catch(e){MY=[]}
 const saveMY=()=>{try{localStorage.setItem('logogrid-styles',JSON.stringify(MY))}catch(e){}};
-const persist=()=>{try{localStorage.setItem('logogrid',JSON.stringify({S,src:src.length<400000?src:'',name}))}catch(e){}};
 
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -500,7 +500,7 @@ $('ex-copypng').addEventListener('click',async()=>{
 $('ex-copy').addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(sized(2400));toast('SVG code copied.')}catch(e){$('code').value=sized(2400);$('code').closest('details').open=true;toast('Copying was blocked, so the code is in the paste box. Select it and copy.')}});
 
 sync();
-load(src||SAMPLE,src?name:'sample-logo');
+load(SAMPLE,'sample-logo');
 }
 </script>
 </body>
